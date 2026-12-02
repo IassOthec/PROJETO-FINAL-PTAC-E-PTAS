@@ -1,8 +1,9 @@
-import { Archive, Eye, Pencil } from "lucide-react";
+import { Archive, Eye, Pencil } from "./Icones.jsx";
 import {
   calculateAge,
   formatDate,
   formatPhone,
+  getNextVisitStatus,
   SIZE_LABELS,
 } from "../utils/format.js";
 import PetAvatar from "./PetAvatar.jsx";
@@ -53,6 +54,14 @@ const PetsTable = ({ pets, loading, onSelect, onEdit, onArchive }) => {
                 {SIZE_LABELS[pet.size] ?? "Porte não informado"} ·{" "}
                 {calculateAge(pet.birthDate)}
               </span>
+              {(() => {
+                const visitStatus = getNextVisitStatus(pet.nextVisitAt);
+                return visitStatus ? (
+                  <span className={`visit-inline visit-inline--${visitStatus.tone}`}>
+                    Próximo retorno: {formatDate(pet.nextVisitAt)} · {visitStatus.label}
+                  </span>
+                ) : null;
+              })()}
             </div>
           </div>
 

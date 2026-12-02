@@ -1,4 +1,4 @@
-import { Bird, Cat, Dog, PawPrint, Rabbit, Turtle } from "lucide-react";
+import { Bird, Cat, Dog, PawPrint, Rabbit, Turtle } from "./Icones.jsx";
 import { SPECIES_LABELS } from "../utils/format.js";
 
 const ICONS = {

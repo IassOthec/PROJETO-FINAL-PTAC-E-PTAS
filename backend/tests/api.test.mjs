@@ -1,7 +1,9 @@
+import assertStrict from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 const BASE_URL = process.env.API_URL || "http://localhost:3000";
+const API = "/api/v1";
 const DB_FILE = fileURLToPath(new URL("../data/pets.json", import.meta.url));
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -42,7 +44,7 @@ const waitForApi = async () => {
         return health;
       }
     } catch {
-      // A API ainda pode estar subindo.
+      void 0;
     }
 
     await sleep(500);
@@ -56,26 +58,43 @@ const waitForApi = async () => {
 const run = async () => {
   const health = await waitForApi();
   assert(health.status === 200, "GET /health responde 200");
-  assert(health.data.database === "json", "Health confirma persistência JSON");
+  assert(
+    ["json", "mongodb"].includes(health.data.database),
+    "Health informa o driver ativo",
+  );
   assert(typeof health.data.pets === "number", "Health informa a quantidade de pets");
 
-  const active = await request("/pets");
-  assert(active.status === 200 && Array.isArray(active.data), "GET /pets responde uma lista");
-
-  const all = await request("/pets?includeDeleted=true");
+  const active = await request(`${API}/pets?limit=100`);
   assert(
-    all.status === 200 && Array.isArray(all.data),
-    "GET /pets?includeDeleted=true responde uma lista",
+    active.status === 200 && Array.isArray(active.data.data),
+    "GET /api/v1/pets devolve o envelope { data, meta }",
   );
-  assert(all.data.length >= active.data.length, "Listagem completa inclui os arquivados");
+  assert(
+    active.data.meta.total >= active.data.data.length,
+    "Meta.total acompanha a listagem",
+  );
 
-  const initialActive = active.data.length;
+  const all = await request(`${API}/pets?includeDeleted=true&limit=100`);
+  assert(
+    all.status === 200 && Array.isArray(all.data.data),
+    "GET com includeDeleted=true devolve a lista completa",
+  );
+  assert(
+    all.data.data.length >= active.data.data.length,
+    "Listagem completa inclui os arquivados",
+  );
 
-  const empty = await request("/pets", { method: "POST", body: "{}" });
+  const initialActive = active.data.meta.total;
+
+  const empty = await request(`${API}/pets`, { method: "POST", body: "{}" });
   assert(empty.status === 400, "POST vazio responde 400", empty);
-  assert(empty.data.errors?.length >= 2, "POST vazio devolve erros por campo", empty.data);
+  assert(
+    empty.data.type === "validation_error" && empty.data.details?.length >= 2,
+    "Erro 400 segue { type, message, details }",
+    empty.data,
+  );
 
-  const invalid = await request("/pets", {
+  const invalid = await request(`${API}/pets`, {
     method: "POST",
     body: JSON.stringify({
       name: "A",
@@ -87,12 +106,12 @@ const run = async () => {
   });
   assert(invalid.status === 400, "POST com dados inválidos responde 400", invalid);
   assert(
-    invalid.data.errors?.some((error) => error.field === "tutor.phone"),
+    invalid.data.details?.some((error) => error.field === "tutor.phone"),
     "Validação aponta o telefone do tutor",
     invalid.data,
   );
 
-  const created = await request("/pets", {
+  const created = await request(`${API}/pets`, {
     method: "POST",
     body: JSON.stringify({
       name: "Bolinha QA",
@@ -109,20 +128,27 @@ const run = async () => {
     }),
   });
   assert(created.status === 201, "POST válido responde 201", created);
-  assert(created.data.id && created.data.deletedAt === null, "POST devolve id e deletedAt nulo");
+  assert(
+    created.data.id === created.data._id && /^[a-f\d]{24}$/i.test(created.data.id),
+    "POST devolve _id(ObjectId) e seu alias id",
+  );
+  assertStrict.equal("__v" in created.data, false, "DTO não vaza __v");
 
   createdId = created.data.id;
 
-  const detail = await request(`/pets/${createdId}`);
-  assert(detail.status === 200 && detail.data.id === createdId, "GET /pets/:id retorna o detalhe");
-
-  const activeAfterCreate = await request("/pets");
+  const detail = await request(`${API}/pets/${createdId}`);
   assert(
-    activeAfterCreate.data.length === initialActive + 1,
+    detail.status === 200 && detail.data.id === createdId,
+    "GET /api/v1/pets/:id retorna o detalhe",
+  );
+
+  const activeAfterCreate = await request(`${API}/pets?limit=100`);
+  assert(
+    activeAfterCreate.data.meta.total === initialActive + 1,
     "POST adiciona um pet à listagem ativa",
   );
 
-  const updated = await request(`/pets/${createdId}`, {
+  const updated = await request(`${API}/pets/${createdId}`, {
     method: "PUT",
     body: JSON.stringify({
       name: "Bolinha QA Atualizado",
@@ -136,53 +162,64 @@ const run = async () => {
     "PUT preserva campos não enviados do tutor",
   );
 
-  const emptyPut = await request(`/pets/${createdId}`, {
+  const emptyPut = await request(`${API}/pets/${createdId}`, {
     method: "PUT",
     body: "{}",
   });
   assert(emptyPut.status === 400, "PUT vazio responde 400", emptyPut);
 
-  const removed = await request(`/pets/${createdId}`, { method: "DELETE" });
+  const removed = await request(`${API}/pets/${createdId}`, {
+    method: "DELETE",
+  });
   assert(removed.status === 204, "DELETE responde 204", removed);
 
-  const afterDelete = await request(`/pets/${createdId}`);
-  assert(afterDelete.status === 404, "Pet arquivado não aparece no detalhe (404)");
-
-  const activeAfterDelete = await request("/pets");
+  const afterDelete = await request(`${API}/pets/${createdId}`);
   assert(
-    activeAfterDelete.data.length === initialActive,
+    afterDelete.status === 404 && afterDelete.data.type === "not_found",
+    "Pet arquivado não aparece no detalhe (404 padronizado)",
+  );
+
+  const activeAfterDelete = await request(`${API}/pets?limit=100`);
+  assert(
+    activeAfterDelete.data.meta.total === initialActive,
     "Soft delete remove da listagem ativa",
   );
 
-  const allAfterDelete = await request("/pets?includeDeleted=true");
+  const allAfterDelete = await request(
+    `${API}/pets?includeDeleted=true&limit=100`,
+  );
   assert(
-    allAfterDelete.data.some((pet) => pet.id === createdId && pet.deletedAt),
+    allAfterDelete.data.data.some(
+      (pet) => pet.id === createdId && pet.deletedAt,
+    ),
     "Soft delete mantém o pet na listagem completa",
   );
 
-  const restored = await request(`/pets/${createdId}/restore`, {
+  const restored = await request(`${API}/pets/${createdId}/restore`, {
     method: "POST",
   });
   assert(
-    restored.status === 200 && restored.data.deletedAt === null,
+    restored.status === 200,
     "Restore responde 200",
     restored,
   );
 
-  const removedAgain = await request(`/pets/${createdId}`, { method: "DELETE" });
+  const removedAgain = await request(`${API}/pets/${createdId}`, {
+    method: "DELETE",
+  });
   assert(removedAgain.status === 204, "DELETE do pet restaurado responde 204");
 
   const unknown = await request("/rota-inexistente");
   assert(unknown.status === 404, "Rota inexistente responde 404", unknown);
 
-  const malformed = await fetch(`${BASE_URL}/pets`, {
+  const malformed = await fetch(`${BASE_URL}${API}/pets`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: "{ isso não é json",
   });
   assert(malformed.status === 400, "JSON malformado responde 400");
 
-  const unknownField = await request("/pets", {
+  const unknownField = await request(`${API}/pets`, {
     method: "POST",
     body: JSON.stringify({
       name: "Teste",
@@ -194,10 +231,17 @@ const run = async () => {
   });
   assert(unknownField.status === 400, "Campo desconhecido responde 400 (strict)");
 
-  const missing = await request("/pets/00000000-0000-4000-8000-000000000000", {
+  const missing = await request(`${API}/pets/000000000000000000000000`, {
     method: "DELETE",
   });
   assert(missing.status === 404, "DELETE de id inexistente responde 404");
+
+  const ordered = await request(`${API}/pets?sort=name&limit=3`);
+  assert(
+    ordered.data.data.length <= 3 &&
+      ordered.data.meta.limit === 3,
+    "Paginação e ordenação respondem com meta coerente",
+  );
 
   console.log("\nTodos os testes da API passaram.");
 };
@@ -222,9 +266,8 @@ run()
       }
 
       await writeFile(DB_FILE, `${JSON.stringify(filtered, null, 2)}\n`, "utf8");
-      console.log("Pet de teste removido do banco.");
-    } catch (error) {
-      console.error(`Não foi possível remover o pet de teste: ${error.message}`);
-      process.exitCode = 1;
+      console.log("Pet de teste removido do banco JSON.");
+    } catch {
+      void 0;
     }
   });

@@ -7,33 +7,33 @@ import {
   ShieldCheck,
   Sparkles,
   Workflow,
-} from "lucide-react";
+} from "./Icones.jsx";
 import Modal from "./Modal.jsx";
 
 const FLOW = [
-  { name: "Routes", detail: "Define verbos e caminhos" },
-  { name: "Controllers", detail: "Lê req e devolve status" },
-  { name: "Services", detail: "Aplica regras de negócio" },
-  { name: "Models", detail: "Lê e grava no JSON" },
-  { name: "pets.json", detail: "Persistência dos dados" },
+  { name: "React", detail: "useState + useEffect + AbortController" },
+  { name: "api.js", detail: "Único fetch, base URL e erros" },
+  { name: "Routes", detail: "Versionadas em /api/v1" },
+  { name: "Controllers", detail: "Envelope { data, meta }" },
+  { name: "Prisma", detail: "MongoDB Atlas com soft delete" },
 ];
 
 const FEATURES = [
-  "CRUD completo com GET, POST, PUT e DELETE",
-  "Validação com zod no POST e no PUT",
-  "Middleware de log com status e tempo",
-  "Handler de erro centralizado",
-  "Soft delete com restauração",
-  "Status codes 200, 201, 204, 400, 404 e 500",
+  "CRUD completo via GET, POST, PUT e DELETE",
+  "Busca no cliente com função pura testável",
+  "Validação no formulário, sem chamar a API",
+  "Lista atualizada por estado, sem refazer GET",
+  "Testes com Vitest e React Testing Library",
+  "Erros padronizados { type, message, details }",
 ];
 
 const ENDPOINTS = [
-  { method: "GET", path: "/pets", detail: "Lista os pets ativos" },
-  { method: "GET", path: "/pets/:id", detail: "Detalhe de um pet" },
-  { method: "POST", path: "/pets", detail: "Cadastra um pet" },
-  { method: "PUT", path: "/pets/:id", detail: "Atualiza um pet" },
-  { method: "DELETE", path: "/pets/:id", detail: "Arquiva um pet" },
-  { method: "POST", path: "/pets/:id/restore", detail: "Restaura um pet" },
+  { method: "GET", path: "/api/v1/pets", detail: "Lista com data + meta" },
+  { method: "GET", path: "/api/v1/pets/:id", detail: "Detalhe de um pet" },
+  { method: "POST", path: "/api/v1/pets", detail: "Cadastra um pet" },
+  { method: "PUT", path: "/api/v1/pets/:id", detail: "Atualiza um pet" },
+  { method: "DELETE", path: "/api/v1/pets/:id", detail: "Arquiva um pet" },
+  { method: "POST", path: "/api/v1/pets/:id/restore", detail: "Restaura um pet" },
 ];
 
 const AboutModal = ({ open, onClose }) => (
@@ -41,7 +41,7 @@ const AboutModal = ({ open, onClose }) => (
     open={open}
     onClose={onClose}
     title="Sobre o projeto"
-    description="PetCare · Projeto parcial de PTAS3"
+    description="PetCare · PTAS3 (API) + PTAC4 (front)"
     icon={Sparkles}
     size="lg"
     footer={
@@ -52,10 +52,10 @@ const AboutModal = ({ open, onClose }) => (
   >
     <div className="about">
       <p className="about__intro">
-        O PetCare é um sistema de gestão para Pet Shop. Este projeto parcial
-        entrega o CRUD de <strong>pets</strong> em uma API REST organizada em
-        camadas, com validação de dados, tratamento de erros e um painel React
-        para operar o dia a dia do estabelecimento.
+        O PetCare é um sistema de gestão para Pet Shop. Ele entrega o CRUD de
+        <strong> pets</strong> em uma API REST organizada em camadas, com
+        validação zod, Prisma/MongoDB e um painel React que consome o mesmo
+        tema das Aulas 01 a 11 de PTAC.
       </p>
 
       <section className="about__section">
@@ -116,7 +116,7 @@ const AboutModal = ({ open, onClose }) => (
       <div className="about__notes">
         <div>
           <Layers size={16} />
-          <span>React + Vite no frontend, Express + zod no backend.</span>
+          <span>React + Vite no front, Express + zod + Prisma no back.</span>
         </div>
         <div>
           <Database size={16} />

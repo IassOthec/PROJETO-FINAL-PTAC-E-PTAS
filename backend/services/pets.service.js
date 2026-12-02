@@ -1,4 +1,6 @@
 import { PetsModel } from "../models/pets.model.js";
+import { normalizarConsulta } from "../utils/query.js";
+import { eObjectIdValido } from "../utils/ids.js";
 
 const normalizeTutor = (tutor) => ({
   name: tutor.name,
@@ -12,25 +14,28 @@ const normalizeCreate = (data) => ({
   breed: data.breed ?? null,
   size: data.size,
   birthDate: data.birthDate ?? null,
+  nextVisitAt: data.nextVisitAt ?? null,
   tutor: normalizeTutor(data.tutor),
   notes: data.notes ?? null,
 });
 
+const existe = (pet) => Boolean(pet) && !pet.deletedAt;
+
 /**
  * Service: regras de negócio. O controller não sabe como o pet é
- * persistido e o model não sabe o que é uma requisição HTTP.
+ * persistido e o model não enxerga req/res.
  */
 export const PetsService = {
-  listar: ({ includeDeleted = false } = {}) => PetsModel.listar({ includeDeleted }),
+  listar: (consulta = {}) =>
+    PetsModel.listar(normalizarConsulta(consulta)),
 
   buscarPorId: async (id) => {
-    const pet = await PetsModel.buscarPorId(id);
-
-    if (!pet || pet.deletedAt) {
+    if (!eObjectIdValido(id)) {
       return null;
     }
 
-    return pet;
+    const pet = await PetsModel.buscarPorId(id);
+    return existe(pet) ? pet : null;
   },
 
   criar: (data) => PetsModel.criar(normalizeCreate(data)),
@@ -38,34 +43,22 @@ export const PetsService = {
   atualizar: async (id, data) => {
     const current = await PetsModel.buscarPorId(id);
 
-    // Pets arquivados não podem ser editados: primeiro restaure.
-    if (!current || current.deletedAt) {
+    if (!existe(current)) {
       return null;
     }
 
     const changes = { ...data };
 
-    // O PUT aceita atualização parcial. No tutor, mesclamos os campos
-    // enviados com os que já estavam salvos.
     if (data.tutor) {
-      changes.tutor = {
-        ...current.tutor,
-        ...data.tutor,
-      };
+      changes.tutor = { ...current.tutor, ...data.tutor };
     }
 
     return PetsModel.atualizar(id, changes);
   },
 
-  // Soft delete: em vez de apagar o registro, marcamos deletedAt.
   remover: async (id) => {
     const current = await PetsModel.buscarPorId(id);
-
-    if (!current || current.deletedAt) {
-      return false;
-    }
-
-    return PetsModel.arquivar(id);
+    return existe(current) ? PetsModel.arquivar(id) : false;
   },
 
   restaurar: async (id) => {

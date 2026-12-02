@@ -1,4 +1,4 @@
-import { PawPrint, Plus } from "lucide-react";
+import { PawPrint, Plus } from "./Icones.jsx";
 
 const EmptyState = ({
   icon: Icon = PawPrint,

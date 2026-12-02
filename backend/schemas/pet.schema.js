@@ -91,6 +91,17 @@ const birthDate = z.preprocess(
     .optional(),
 );
 
+const nextVisitAt = z.preprocess(
+  emptyToNull,
+  z
+    .string()
+    .trim()
+    .regex(DATE_REGEX, "Use uma data no formato AAAA-MM-DD")
+    .refine(isValidDate, "Informe uma data válida")
+    .nullable()
+    .optional(),
+);
+
 const species = z.enum(SPECIES, {
   errorMap: () => ({ message: "Selecione uma espécie válida" }),
 });
@@ -125,6 +136,7 @@ export const createPetSchema = z
     breed: optionalText(60, "A raça"),
     size,
     birthDate,
+    nextVisitAt,
     tutor: tutorSchema,
     notes: optionalText(500, "As observações"),
   })
@@ -137,6 +149,7 @@ export const updatePetSchema = z
     breed: optionalText(60, "A raça"),
     size: size.optional(),
     birthDate,
+    nextVisitAt,
     tutor: tutorUpdateSchema.optional(),
     notes: optionalText(500, "As observações"),
   })

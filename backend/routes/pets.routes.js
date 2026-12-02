@@ -17,8 +17,6 @@ router.get("/:id", buscarPorId);
 router.post("/", validate(createPetSchema), criar);
 router.put("/:id", validate(updatePetSchema), atualizar);
 router.delete("/:id", remover);
-
-// Bônus do soft delete: devolve o pet arquivado para a listagem ativa.
 router.post("/:id/restore", restaurar);
 
 export default router;

@@ -9,17 +9,15 @@ import {
   Pencil,
   Plus,
   Users,
-} from "lucide-react";
-import { ApiError } from "../services/api.js";
+} from "./Icones.jsx";
+import { ApiError } from "../api.js";
 import {
   SIZE_OPTIONS,
   SPECIES_OPTIONS,
   todayISO,
 } from "../utils/format.js";
+import { paraPayload, validarPet } from "../utils/validacao.js";
 import Modal from "./Modal.jsx";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_REGEX = /^\(?\d{2}\)?[\s-]?\d{4,5}[\s-]?\d{4}$/;
 
 const EMPTY_FORM = {
   name: "",
@@ -27,6 +25,7 @@ const EMPTY_FORM = {
   breed: "",
   size: "pequeno",
   birthDate: "",
+  nextVisitAt: "",
   tutor: {
     name: "",
     phone: "",
@@ -43,6 +42,7 @@ const toFormValues = (pet) =>
         breed: pet.breed ?? "",
         size: pet.size,
         birthDate: pet.birthDate ?? "",
+        nextVisitAt: pet.nextVisitAt ?? "",
         tutor: {
           name: pet.tutor.name,
           phone: pet.tutor.phone,
@@ -51,52 +51,6 @@ const toFormValues = (pet) =>
         notes: pet.notes ?? "",
       }
     : EMPTY_FORM;
-
-const validate = (values) => {
-  const errors = {};
-
-  if (values.name.trim().length < 2) {
-    errors.name = "Informe o nome do pet (mínimo 2 caracteres).";
-  } else if (values.name.trim().length > 60) {
-    errors.name = "O nome pode ter no máximo 60 caracteres.";
-  }
-
-  if (!SPECIES_OPTIONS.some((option) => option.value === values.species)) {
-    errors.species = "Selecione uma espécie válida.";
-  }
-
-  if (!SIZE_OPTIONS.some((option) => option.value === values.size)) {
-    errors.size = "Selecione um porte válido.";
-  }
-
-  if (values.breed.trim().length > 60) {
-    errors.breed = "A raça pode ter no máximo 60 caracteres.";
-  }
-
-  if (values.birthDate && values.birthDate > todayISO()) {
-    errors.birthDate = "A data de nascimento não pode estar no futuro.";
-  }
-
-  if (values.tutor.name.trim().length < 2) {
-    errors["tutor.name"] = "Informe o nome do tutor.";
-  }
-
-  if (!PHONE_REGEX.test(values.tutor.phone.trim())) {
-    errors["tutor.phone"] = "Informe um telefone válido com DDD.";
-  }
-
-  const email = values.tutor.email.trim();
-
-  if (email && !EMAIL_REGEX.test(email)) {
-    errors["tutor.email"] = "Informe um e-mail válido.";
-  }
-
-  if (values.notes.trim().length > 500) {
-    errors.notes = "As observações podem ter no máximo 500 caracteres.";
-  }
-
-  return errors;
-};
 
 const Field = ({ label, hint, required, error, className = "", children }) => (
   <label className={`field ${className} ${error ? "has-error" : ""}`}>
@@ -170,7 +124,7 @@ const PetFormModal = ({ open, pet, onClose, onSubmit }) => {
       return;
     }
 
-    const nextErrors = validate(values);
+    const nextErrors = validarPet(values);
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -178,19 +132,7 @@ const PetFormModal = ({ open, pet, onClose, onSubmit }) => {
       return;
     }
 
-    const payload = {
-      name: values.name.trim(),
-      species: values.species,
-      breed: values.breed.trim() || null,
-      size: values.size,
-      birthDate: values.birthDate || null,
-      tutor: {
-        name: values.tutor.name.trim(),
-        phone: values.tutor.phone.trim(),
-        email: values.tutor.email.trim() || null,
-      },
-      notes: values.notes.trim() || null,
-    };
+    const payload = paraPayload(values);
 
     setSubmitting(true);
     setFormError(null);
@@ -352,6 +294,23 @@ const PetFormModal = ({ open, pet, onClose, onSubmit }) => {
                   onChange={handleChange}
                   max={todayISO()}
                   aria-invalid={Boolean(errors.birthDate)}
+                />
+              </span>
+            </Field>
+
+            <Field
+              label="Próximo retorno"
+              hint="Opcional · vacina ou retorno"
+              error={errors.nextVisitAt}
+            >
+              <span className="input-with-icon">
+                <CalendarDays size={16} />
+                <input
+                  type="date"
+                  name="nextVisitAt"
+                  value={values.nextVisitAt}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(errors.nextVisitAt)}
                 />
               </span>
             </Field>

@@ -17,7 +17,6 @@ export const validate = (schema) => (req, res, next) => {
     return next(new HttpError(400, "Dados inválidos", errors));
   }
 
-  // Os dados validados (e normalizados pelo zod) seguem para o controller.
   req.body = result.data;
   next();
 };

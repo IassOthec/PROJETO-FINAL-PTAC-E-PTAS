@@ -1,4 +1,4 @@
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, RefreshCw } from "./Icones.jsx";
 
 const ErrorState = ({ message, onRetry, loading }) => (
   <div className="error-state" role="alert">

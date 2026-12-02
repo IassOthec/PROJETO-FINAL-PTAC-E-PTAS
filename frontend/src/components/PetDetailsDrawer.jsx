@@ -12,12 +12,13 @@ import {
   RotateCcw,
   Users,
   X,
-} from "lucide-react";
+} from "./Icones.jsx";
 import {
   calculateAge,
   formatDate,
   formatDateTime,
   formatPhone,
+  getNextVisitStatus,
   initials,
   SIZE_LABELS,
 } from "../utils/format.js";
@@ -59,6 +60,7 @@ const PetDetailsDrawer = ({
 
   const isArchived = Boolean(pet.deletedAt);
   const phoneDigits = pet.tutor.phone.replace(/\D/g, "");
+  const visitStatus = getNextVisitStatus(pet.nextVisitAt);
 
   return createPortal(
     <div
@@ -174,6 +176,17 @@ const PetDetailsDrawer = ({
               <div>
                 <span>Idade</span>
                 <strong>{calculateAge(pet.birthDate)}</strong>
+              </div>
+              <div>
+                <span>Próximo retorno</span>
+                <strong>
+                  {pet.nextVisitAt ? formatDate(pet.nextVisitAt) : "Não agendado"}
+                </strong>
+                {visitStatus ? (
+                  <small className={`visit-inline visit-inline--${visitStatus.tone}`}>
+                    {visitStatus.label}
+                  </small>
+                ) : null}
               </div>
             </div>
 

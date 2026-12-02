@@ -1,4 +1,4 @@
-import { Archive, Loader2 } from "lucide-react";
+import { Archive, Loader2 } from "./Icones.jsx";
 import Modal from "./Modal.jsx";
 
 const ConfirmDialog = ({ pet, onClose, onConfirm, loading }) => {

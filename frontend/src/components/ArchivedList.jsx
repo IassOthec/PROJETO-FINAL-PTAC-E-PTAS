@@ -1,4 +1,4 @@
-import { Loader2, RotateCcw } from "lucide-react";
+import { Loader2, RotateCcw } from "./Icones.jsx";
 import { formatDate, formatPhone } from "../utils/format.js";
 import PetAvatar from "./PetAvatar.jsx";
 import SpeciesBadge from "./SpeciesBadge.jsx";

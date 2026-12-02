@@ -1,21 +1,19 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { readDatabase, updateDatabase } from "../data/db.js";
-
-const byNewest = (first, second) =>
-  new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime();
+import { aplicarConsulta } from "../utils/query.js";
 
 const findIndexById = (pets, id) => pets.findIndex((pet) => pet.id === id);
 
-/**
- * Model: única camada que conversa com o "banco" JSON.
- * Não conhece req/res e não decide status HTTP.
- */
-export const PetsModel = {
-  async listar({ includeDeleted = false } = {}) {
-    const pets = await readDatabase();
-    const visible = includeDeleted ? pets : pets.filter((pet) => !pet.deletedAt);
+const novoId = () => randomBytes(12).toString("hex");
 
-    return visible.slice().sort(byNewest);
+/**
+ * Model JSON: primeira implementação da camada de dados (Aulas 02-08).
+ * Mantido como driver local/fallback e com a mesma interface do model Mongo.
+ */
+export const PetsJsonModel = {
+  async listar(consulta = {}) {
+    const pets = await readDatabase();
+    return aplicarConsulta(pets, consulta);
   },
 
   async buscarPorId(id) {
@@ -25,9 +23,8 @@ export const PetsModel = {
 
   async criar(data) {
     const now = new Date().toISOString();
-
     const pet = {
-      id: randomUUID(),
+      id: novoId(),
       ...data,
       createdAt: now,
       updatedAt: now,

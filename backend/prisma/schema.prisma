@@ -1,0 +1,27 @@
+// PTAS3 · Aula 14 — Prisma ORM sobre o MongoDB Atlas.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Pet {
+  // No MongoDB o campo de identificação é o _id (ObjectId de 24 hex).
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  species   String
+  breed     String?
+  size      String
+  birthDate   String?
+  nextVisitAt String?
+  tutor       Json
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@map("pets")
+}

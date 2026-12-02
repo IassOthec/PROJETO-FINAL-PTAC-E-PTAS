@@ -1012,12 +1012,20 @@ p {
   width: 42px;
   height: 42px;
   border-radius: 13px;
+  overflow: hidden;
 }
 
 .pet-avatar--lg {
   width: 62px;
   height: 62px;
   border-radius: 18px;
+}
+
+.pet-avatar__foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .pet-avatar--cao {
@@ -2574,5 +2582,175 @@ p {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------- */
+/* Cartões de pets (RF01)                                            */
+/* ---------------------------------------------------------------- */
+
+.pets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+  padding: 22px;
+}
+
+.pet-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.pet-card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  content: "";
+  background: linear-gradient(90deg, var(--brand-500), var(--peach));
+}
+
+.pet-card:hover {
+  border-color: var(--brand-100);
+  box-shadow: 0 18px 40px rgba(15, 42, 38, 0.1);
+  transform: translateY(-3px);
+}
+
+.pet-card__top {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.pet-card__heading {
+  display: grid;
+  flex: 1;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pet-card__heading h3 {
+  overflow: hidden;
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pet-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 20px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.visit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.visit-badge--warning {
+  background: #fff4d6;
+  color: #a16207;
+}
+
+.visit-badge--danger {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.visit-badge--neutral {
+  background: #eef4f1;
+  color: #446259;
+}
+
+.visit-inline {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.visit-inline--warning {
+  color: #a16207;
+}
+
+.visit-inline--danger {
+  color: #b91c1c;
+}
+
+.visit-inline--neutral {
+  color: #446259;
+}
+
+.pet-card__details {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+
+.pet-card__details > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pet-card__details dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pet-card__details dd {
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pet-card__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.pet-card__actions .button {
+  flex: 1;
+  justify-content: center;
+}
+
+.pet-card__delete {
+  color: var(--danger);
+}
+
+@media (max-width: 620px) {
+  .pets-grid {
+    padding: 14px;
   }
 }

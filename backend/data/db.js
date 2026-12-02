@@ -9,8 +9,6 @@ import { fileURLToPath } from "node:url";
  */
 const DB_FILE = fileURLToPath(new URL("./pets.json", import.meta.url));
 
-// Serializa as escritas para evitar que duas requisições sobrescrevam
-// uma à outra quando chegarem ao mesmo tempo.
 let writeQueue = Promise.resolve();
 
 const fileExists = async (path) => {
@@ -46,8 +44,6 @@ export const readDatabase = async () => {
 };
 
 const writeDatabase = async (data) => {
-  // Grava em um arquivo temporário e só então renomeia. Assim o JSON
-  // nunca fica pela metade se o processo for interrompido.
   const temporaryFile = `${DB_FILE}.tmp`;
   await writeFile(temporaryFile, `${JSON.stringify(data, null, 2)}\n`, "utf8");
   await rename(temporaryFile, DB_FILE);
@@ -66,7 +62,6 @@ export const updateDatabase = (mutator) => {
     return result;
   });
 
-  // Uma falha não deve travar a fila das próximas operações.
   writeQueue = operation.catch(() => undefined);
 
   return operation;

@@ -130,6 +130,41 @@ export const calculateAge = (birthDate) => {
   return `${safeMonths} ${safeMonths === 1 ? "mês" : "meses"}`;
 };
 
+export const getNextVisitStatus = (value) => {
+  const date = parseDateOnly(value);
+
+  if (!date) {
+    return null;
+  }
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((date.getTime() - today.getTime()) / 86400000);
+
+  if (days < 0) {
+    const late = Math.abs(days);
+    return {
+      days,
+      tone: "danger",
+      label: `Atrasado há ${late} ${late === 1 ? "dia" : "dias"}`,
+    };
+  }
+
+  if (days === 0) {
+    return { days, tone: "warning", label: "Retorno hoje" };
+  }
+
+  if (days <= 3) {
+    return {
+      days,
+      tone: "warning",
+      label: `Vence em ${days} ${days === 1 ? "dia" : "dias"}`,
+    };
+  }
+
+  return { days, tone: "neutral", label: `Em ${days} dias` };
+};
+
 export const normalizeText = (value) =>
   String(value ?? "")
     .normalize("NFD")

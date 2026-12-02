@@ -5,64 +5,36 @@ import {
   PawPrint,
   Search,
   ShieldCheck,
-} from "lucide-react";
-import AboutModal from "../components/AboutModal.jsx";
-import ArchivedList from "../components/ArchivedList.jsx";
-import ConfirmDialog from "../components/ConfirmDialog.jsx";
-import EmptyState from "../components/EmptyState.jsx";
-import ErrorState from "../components/ErrorState.jsx";
-import PetDetailsDrawer from "../components/PetDetailsDrawer.jsx";
-import PetFormModal from "../components/PetFormModal.jsx";
-import PetsTable from "../components/PetsTable.jsx";
-import Sidebar from "../components/Sidebar.jsx";
-import StatsCards from "../components/StatsCards.jsx";
-import TableSkeleton from "../components/TableSkeleton.jsx";
-import Toasts from "../components/Toasts.jsx";
-import Topbar from "../components/Topbar.jsx";
-import { usePets } from "../hooks/usePets.js";
-import { useToasts } from "../hooks/useToasts.js";
-import {
-  atualizarPet,
-  criarPet,
-  excluirPet,
-  restaurarPet,
-} from "../services/pets.api.js";
-import {
-  formatLongDate,
-  normalizeText,
-  SPECIES_OPTIONS,
-} from "../utils/format.js";
-
-const filterPets = (pets, query, speciesFilter) => {
-  const term = normalizeText(query);
-
-  return pets.filter((pet) => {
-    if (speciesFilter !== "todos" && pet.species !== speciesFilter) {
-      return false;
-    }
-
-    if (!term) {
-      return true;
-    }
-
-    const haystack = normalizeText(
-      [
-        pet.name,
-        pet.breed,
-        pet.tutor.name,
-        pet.tutor.phone,
-        pet.tutor.email,
-      ]
-        .filter(Boolean)
-        .join(" "),
-    );
-
-    return haystack.includes(term);
-  });
-};
+} from "./components/Icones.jsx";
+import ArchivedList from "./components/ArchivedList.jsx";
+import ConfirmDialog from "./components/ConfirmDialog.jsx";
+import EmptyState from "./components/EmptyState.jsx";
+import ErrorState from "./components/ErrorState.jsx";
+import PetCard from "./components/PetCard.jsx";
+import PetDetailsDrawer from "./components/PetDetailsDrawer.jsx";
+import PetFormModal from "./components/PetFormModal.jsx";
+import Sidebar from "./components/Sidebar.jsx";
+import StatsCards from "./components/StatsCards.jsx";
+import TableSkeleton from "./components/TableSkeleton.jsx";
+import Toasts from "./components/Toasts.jsx";
+import Topbar from "./components/Topbar.jsx";
+import { usePets } from "./hooks/usePets.js";
+import { useToasts } from "./hooks/useToasts.js";
+import { filtrarPets } from "./utils/filtros.js";
+import { formatLongDate, SPECIES_OPTIONS } from "./utils/format.js";
 
 const App = () => {
-  const { pets, loading, error, online, reload } = usePets();
+  const {
+    pets,
+    loading,
+    error,
+    online,
+    criar,
+    atualizar,
+    remover,
+    restaurar,
+    recarregar,
+  } = usePets();
   const { toasts, notify, dismiss } = useToasts();
 
   const [view, setView] = useState("pets");
@@ -74,7 +46,6 @@ const App = () => {
   const [confirmPet, setConfirmPet] = useState(null);
   const [archiving, setArchiving] = useState(false);
   const [restoringId, setRestoringId] = useState(null);
-  const [aboutOpen, setAboutOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const isArchivedView = view === "archived";
@@ -90,12 +61,12 @@ const App = () => {
   );
 
   const filteredActive = useMemo(
-    () => filterPets(activePets, query, speciesFilter),
+    () => filtrarPets(activePets, query, speciesFilter),
     [activePets, query, speciesFilter],
   );
 
   const filteredArchived = useMemo(
-    () => filterPets(archivedPets, query, "todos"),
+    () => filtrarPets(archivedPets, query, "todos"),
     [archivedPets, query],
   );
 
@@ -136,13 +107,14 @@ const App = () => {
   const handleArchiveRequest = (pet) => {
     setSelectedPet(null);
     setConfirmPet(pet);
+    
   };
 
   const handleRefresh = async () => {
     setRefreshing(true);
 
     try {
-      await reload({ silent: true });
+      await recarregar();
     } finally {
       setRefreshing(false);
     }
@@ -150,14 +122,15 @@ const App = () => {
 
   const handleSubmit = async (payload) => {
     if (formState.pet) {
-      const updated = await atualizarPet(formState.pet.id, payload);
-      await reload({ silent: true });
+      const updated = await atualizar(formState.pet.id, payload);
+      setSelectedPet((atual) =>
+        atual?.id === updated.id ? updated : atual,
+      );
       notify(`Alterações de ${updated.name} salvas com sucesso.`);
       return;
     }
 
-    const created = await criarPet(payload);
-    await reload({ silent: true });
+    const created = await criar(payload);
     notify(`${created.name} foi cadastrado com sucesso.`);
   };
 
@@ -171,11 +144,10 @@ const App = () => {
     setArchiving(true);
 
     try {
-      await excluirPet(petToArchive.id);
+      await remover(petToArchive.id);
       setConfirmPet(null);
       setSelectedPet(null);
-      await reload({ silent: true });
-      notify(`${petToArchive.name} foi movido para Arquivados.`, "info");
+      notify(`${petToArchive.name} foi removido da listagem ativa.`, "info");
     } catch (archiveError) {
       notify(
         archiveError?.message || "Não foi possível arquivar o pet.",
@@ -190,10 +162,9 @@ const App = () => {
     setRestoringId(pet.id);
 
     try {
-      const restored = await restaurarPet(pet.id);
-      await reload({ silent: true });
+      const restaurado = await restaurar(pet.id);
       setSelectedPet(null);
-      notify(`${restored.name} voltou para a listagem ativa.`);
+      notify(`${restaurado.name} voltou para a listagem ativa.`);
     } catch (restoreError) {
       notify(
         restoreError?.message || "Não foi possível restaurar o pet.",
@@ -242,10 +213,6 @@ const App = () => {
         archivedCount={archivedPets.length}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
-        onAbout={() => {
-          setSidebarOpen(false);
-          setAboutOpen(true);
-        }}
       />
 
       <div className="app-main">
@@ -272,6 +239,7 @@ const App = () => {
                   ? "Recupere cadastros removidos da listagem ativa ou consulte o histórico do pet shop."
                   : "Acompanhe pets, tutores e contatos do seu pet shop em um só lugar."}
               </p>
+
             </div>
 
             <span className="date-chip">
@@ -295,10 +263,10 @@ const App = () => {
                 </div>
                 <p>
                   {isArchivedView
-                    ? "Cadastros preservados no JSON e prontos para restauração."
+                    ? "Cadastros preservados no banco e prontos para restauração."
                     : `${activePets.length} ${
                         activePets.length === 1 ? "pet ativo" : "pets ativos"
-                      } · dados persistidos em backend/data/pets.json`}
+                      } · API /api/v1/pets`}
                 </p>
               </div>
 
@@ -356,9 +324,9 @@ const App = () => {
                 <div>
                   <strong>Soft delete</strong>
                   <span>
-                    O <code>DELETE</code> apenas marca <code>deletedAt</code>.
-                    Nada é apagado do arquivo JSON e o cadastro pode ser
-                    restaurado.
+                    O <code>DELETE</code> apenas marca <code>deletedAt</code>
+                    no banco (MongoDB ou JSON). O cadastro não é apagado e pode
+                    ser restaurado.
                   </span>
                 </div>
               </div>
@@ -367,7 +335,7 @@ const App = () => {
             {error ? (
               <ErrorState
                 message={error}
-                onRetry={() => reload()}
+                onRetry={recarregar}
                 loading={loading}
               />
             ) : loading ? (
@@ -382,21 +350,26 @@ const App = () => {
                 restoringId={restoringId}
               />
             ) : (
-              <PetsTable
-                pets={visiblePets}
-                onSelect={setSelectedPet}
-                onEdit={openEdit}
-                onArchive={handleArchiveRequest}
-              />
+              <div className="pets-grid" aria-label="Pets cadastrados">
+                {visiblePets.map((pet) => (
+                  <PetCard
+                    key={pet.id}
+                    pet={pet}
+                    onSelect={setSelectedPet}
+                    onEdit={openEdit}
+                    onArchive={handleArchiveRequest}
+                  />
+                ))}
+              </div>
             )}
           </section>
 
           <footer className="page-footer">
             <span>
               <PawPrint size={14} />
-              PetCare · Projeto parcial PTAS3
+              PetCare · PTAS3 + PTAC4 · Pet Shop
             </span>
-            <span>Express + Zod + React</span>
+            <span>Express + Prisma + React</span>
           </footer>
         </main>
       </div>
@@ -423,8 +396,6 @@ const App = () => {
         onConfirm={handleConfirmArchive}
         loading={archiving}
       />
-
-      <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
 
       <Toasts toasts={toasts} onDismiss={dismiss} />
     </div>

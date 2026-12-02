@@ -1,9 +1,31 @@
-import { apiDelete, apiGet, apiPost, apiPut } from "./api.js";
+import { apiDelete, apiGet, apiPost, apiPut } from "../api.js";
 
-export const listarPets = ({ includeDeleted = false } = {}) =>
-  apiGet(`/pets${includeDeleted ? "?includeDeleted=true" : ""}`);
+const query = (params = {}) => {
+  const search = new URLSearchParams();
 
-export const buscarPet = (id) => apiGet(`/pets/${encodeURIComponent(id)}`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      search.set(key, String(value));
+    }
+  });
+
+  const serialized = search.toString();
+  return serialized ? `?${serialized}` : "";
+};
+
+/**
+ * GET /pets devolve o envelope { data, meta }. O helper devolve `data`
+ * para a lista e `meta` para a paginação da API.
+ */
+export const listarPets = async (params = {}, opcoes = {}) => {
+  const resposta = await apiGet(`/pets${query(params)}`, opcoes);
+  const itens = resposta?.data ?? [];
+
+  return { data: itens, meta: resposta?.meta ?? null };
+};
+
+export const buscarPet = (id) =>
+  apiGet(`/pets/${encodeURIComponent(id)}`);
 
 export const criarPet = (dados) => apiPost("/pets", dados);
 

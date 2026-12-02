@@ -1,4 +1,4 @@
-import { Cat, Dog, PawPrint, Users } from "lucide-react";
+import { Cat, Dog, PawPrint, Users } from "./Icones.jsx";
 
 const StatsCards = ({ pets }) => {
   const total = pets.length;

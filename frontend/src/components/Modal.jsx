@@ -1,6 +1,6 @@
 import { useEffect, useId } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { X } from "./Icones.jsx";
 
 const Modal = ({
   open,
