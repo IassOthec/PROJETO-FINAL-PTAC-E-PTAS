@@ -28,33 +28,28 @@ O **PetCare** é um sistema de gestão para pet shop, desenvolvido como projeto 
 ```
 
 ## Como executar
-### 1. Instalar dependências
-Na raiz do projeto:
 
+### 1. Instalar dependências (na raiz do projeto)
 ```bash
 npm install
 ```
 
-### 2. Backend
-Crie o arquivo `backend/.env` com base em `backend/.env.example` e configure a `DATABASE_URL` do MongoDB Atlas, se for usar banco MongoDB.
-
+### 2. Rodar o backend (terminal 1)
 ```bash
-npm run prisma:generate --workspace backend
-npm run prisma:push --workspace backend
-npm run seed --workspace backend
-npm run dev --workspace backend
+cd backend
+npm run dev
 ```
+- A API sobe em `http://localhost:3000/api/v1`.
+- Sem `backend/.env`, o sistema usa o banco local `backend/data/pets.json`.
 
-A API roda em `http://localhost:3000/api/v1`.
-
-### 3. Frontend
-Em outro terminal:
-
+### 3. Rodar o frontend (terminal 2)
 ```bash
-npm run dev --workspace frontend
+cd frontend
+npm run dev
 ```
+- O site abre em `http://localhost:5173`.
 
-O frontend roda em `http://localhost:5173`.
+> **Observação:** se for usar MongoDB Atlas, crie `backend/.env` a partir de `.env.example` e execute antes do `npm run dev`: `npm run prisma:generate`, `npm run prisma:push` e `npm run seed`.
 
 ## Integrantes
 - Marjorie da Silva Santos
